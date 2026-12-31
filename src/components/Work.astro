@@ -1,0 +1,18 @@
+---
+import type {Entry} from '../lib/catalog';
+interface Props { entry:Entry }
+const {entry}=Astro.props;
+const {data}=entry;
+const path='/'+entry.id+'/';
+---
+<article class:list={['work',{plain:!data.cover}]}>
+ {data.cover && <a href={path} class="cover" aria-label={'查看'+data.title}><img width="1380" height="905" src={data.cover} alt={data.title+'界面'} fetchpriority="high"/></a>}
+ <div class="work-text">
+   <div class="eyebrow">WEB APP　/　{data.kind||'个人项目'}</div>
+   <h2><a href={path}>{data.title}</a></h2>
+   <p>{data.summary}</p>
+   <div class="tags">{data.tags.map(t=><span>{t}</span>)}</div>
+   <div class="actions"><a class="cta" href={path}>项目详情 <span aria-hidden="true">→</span></a>
+   {data.repo && <a class="source" href={data.repo} target="_blank" rel="noopener">GitHub ↗</a>}</div>
+ </div>
+</article>

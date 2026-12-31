@@ -1,0 +1,23 @@
+---
+import Layout from '../components/Layout.astro';
+import Work from '../components/Work.astro';
+import Gull from '../components/Gull.astro';
+import { catalog } from '../lib/catalog';
+const { entries, groups }=await catalog();
+const projects=groups.find(g=>g.id==='projects')?.entries||[];
+const pinned=projects.filter(e=>e.data.featured);
+const featured=pinned.length?pinned:projects.slice(0,1);
+const recent=entries.filter(e=>!featured.includes(e)).slice(0,5);
+---
+<Layout>
+ <section class="hero"><div>
+   <h1>你好，我是<span>海鸥</span></h1>
+   <p>我喜欢和 AI 一起写代码，做些能帮上忙的小工具。这里记录我做过的项目和有趣的尝试。</p>
+ </div><Gull/></section>
+ {featured.length>0 && <section aria-label="精选项目">
+   <div class="label"><b>精选项目</b><span>SELECTED WORK　/　{String(featured.length).padStart(2,'0')}</span></div>
+   {featured.map(entry=><Work entry={entry}/>)}
+ </section>}
+ {recent.length>0 && <section class="recent"><div class="label"><b>最近更新</b><span>RECENT</span></div>
+ {recent.map(e=><a class="entry" href={'/'+e.id+'/'}><strong>{e.data.title}</strong><span>{e.data.date.toISOString().slice(0,10)} ↗</span></a>)}</section>}
+</Layout>

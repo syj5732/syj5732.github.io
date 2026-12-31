@@ -1,0 +1,52 @@
+---
+import Layout from '../../components/Layout.astro';
+import { render } from 'astro:content';
+import { catalog, petId } from '../../lib/catalog';
+export async function getStaticPaths(){
+ const {groups}=await catalog();
+ return groups.flatMap(g=>g.entries.map(entry=>({
+   params:{section:g.id, slug:entry.id.slice(g.id.length+1)},
+   props:{entry,section:g.name},
+ })));
+}
+const {entry,section}=Astro.props;
+const {data}=entry;
+const isPet=entry.id===petId;
+const {Content}=await render(entry);
+const shots=[
+ ['library','领养中心','按类别和品种筛选，查看年龄、疫苗和领养状态。',1380,905],
+ ['application','提交申请','说明居住环境和养宠经验，提交申请材料。',1150,935],
+ ['review','后台审核','核对申请人资料，记录审核结果。',1800,605],
+ ['visits','回访管理','根据预计日期安排回访，跟进紧急任务。',1550,605],
+] as const;
+---
+<Layout title={data.title} description={data.summary} image={data.cover}>
+ <article class="detail">
+  <header class="intro">
+   <a class="eyebrow" href={'/'+Astro.params.section+'/'}>← {section}</a>
+   <h1>{data.title}</h1>
+   <div class="tags"><span>{data.kind||section}</span>{data.tags.map(t=><span>{t}</span>)}</div>
+   <div class="actions">
+    {isPet && <a class="cta" href="/projects/pet-adoption/demo/">在线模拟体验 →</a>}
+    {data.repo && <a class="source" target="_blank" rel="noopener" href={data.repo}>GitHub 源码 ↗</a>}
+   </div>
+  </header>
+  {isPet && <>
+    <h2 class="section-title">从选宠到回访</h2>
+    <p class="caption">截图来自团队项目的实际前端，使用虚构数据。点击图片可查看原图。</p>
+    <div class="gallery">{shots.map(([id,name,info,w,h],i)=><figure>
+     <a target="_blank" rel="noopener" href={'/images/'+id+'.png'} aria-label={'查看原图，'+name}><img src={'/images/'+id+'.png'} alt={name+'界面'} width={w} height={h} loading={i>1?'lazy':'eager'}/></a>
+     <figcaption><b>0{i+1}　{name}</b><br/>{info}</figcaption>
+    </figure>)}</div>
+  </>}
+  <div class="prose"><Content/></div>
+  {isPet && <>
+   <h2 class="section-title">回访如何安排？</h2>
+   <ol class="timeline" aria-label="正常回访流程">{['审核通过','7 天回访','百日回访','年度回访','完成'].map(s=><li><b>{s}</b></li>)}</ol>
+   <p class="caption">首次回访正常后，从登记日再加 100 天安排百日回访。百日回访正常后，再加 365 天安排年度回访。</p>
+   <p class="branch"><b>回访异常</b>　→　创建紧急干预任务　→　人工确认回收　→　重新开放领养</p>
+   <p class="caption">模拟体验演示到首条回访任务生成。后续排期与紧急干预属于原系统的功能。</p>
+   <div class="actions tail"><a class="cta" href="/projects/pet-adoption/demo/">试一遍领养流程 →</a><a class="source" href={data.repo+'#readme'} target="_blank" rel="noopener">运行说明 ↗</a></div>
+  </>}
+ </article>
+</Layout>

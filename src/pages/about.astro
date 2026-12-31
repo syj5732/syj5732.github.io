@@ -1,0 +1,11 @@
+---
+import Layout from '../components/Layout.astro';
+import Gull from '../components/Gull.astro';
+import { catalog, email, petId, profile } from '../lib/catalog';
+const hasPet = (await catalog()).entries.some(e => e.id === petId);
+---
+<Layout title="关于海鸥">
+<section class="hero"><div><h1>你好，我是<span>海鸥</span></h1><p>欢迎来薯条码头。我喜欢和 AI 一起写程序，也对算法、自动化和有趣的小工具感兴趣。</p></div><Gull/></section>
+{hasPet && <section class="about-line"><h2>项目用到的技术</h2><div><p>Vue 3　·　Java　·　Spring Boot　·　MySQL</p><a href="/projects/pet-adoption/">看看宠物领养管理系统 →</a></div></section>}
+<section class="about-line" id="contact"><h2>联系我</h2><div><a href={'mailto:'+email}>{email}</a><br/><a href={profile} target="_blank" rel="noopener">GitHub　@syj5732 ↗</a></div></section>
+</Layout>

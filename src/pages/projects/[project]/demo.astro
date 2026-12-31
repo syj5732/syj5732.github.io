@@ -1,0 +1,127 @@
+---
+import Layout from '../../../components/Layout.astro';
+import {pets,profiles} from '../../../lib/adoption.mjs';
+import '../../../styles/demo.css';
+import { catalog, petId } from '../../../lib/catalog';
+export async function getStaticPaths() {
+ const {entries} = await catalog();
+ return entries.filter(e => e.id === petId).map(e => ({params:{project:e.id.split('/')[1]}}));
+}
+---
+<Layout title="领养流程模拟体验" description="用示例资料扮演领养人和管理员，体验宠物领养申请、审核和回访安排。">
+ <section class="demo">
+  <header class="intro">
+   <a href="/projects/pet-adoption/" class="eyebrow">← 宠物领养管理系统</a>
+   <h1>领养流程模拟体验</h1>
+   <p>所有资料均为虚构，操作只在当前页面生效。刷新或重置即可重新开始。</p>
+  </header>
+  <noscript>请启用 JavaScript 以体验模拟流程，也可以返回项目页阅读图文介绍。</noscript>
+  <div class="demo-bar">
+   <ol class="steps">{['选宠','申请','审核','结果'].map((label,i)=><li aria-current={i===0?'step':undefined}><span>{i+1}</span>{label}</li>)}</ol>
+   <button class="reset" data-action="reset">↺ 重置</button>
+  </div>
+  <div id="demo-panel" tabindex="-1">
+   <div class="picker" data-step="pick">
+    <div class="pick-head">
+     <h2>想认识哪一位？</h2>
+     <div class="filters" role="group" aria-label="宠物类别">{['全部','猫','狗'].map((value,i)=><button aria-pressed={i===0?'true':'false'} data-filter={value}>{value}</button>)}</div>
+    </div>
+    <div class="animals">
+     {pets.map((pet,i)=><button class="pet" data-action="select" data-index={i} data-species={pet.species}>
+      <span class="photo" style={'--pos:'+((pet.left+3)/(1380-272)*100)+'%'}></span>
+      <span class="pet-info"><strong>{pet.name}</strong><small>{pet.breed} · {pet.age}</small><span class="choose">申请领养　→</span></span>
+     </button>)}
+    </div>
+   </div>
+   <div id="case" hidden>
+    <aside class="animal">
+     <div class="photo"></div>
+     <div class="pet-info"><b data-bind="pet"></b><small id="info"></small><p id="personality"></p><strong class="state" id="pet-state"></strong></div>
+    </aside>
+    <section class="case-content">
+     <div class="eyebrow" id="role"></div>
+     <h2 id="phase"></h2>
+     <div data-step="apply">
+      <label for="applicant">选择一份模拟申请资料</label>
+      <select id="applicant">{profiles.map((p,i)=><option value={i}>{p.name} · {p.home}</option>)}</select>
+     </div>
+     <div data-step="pending" hidden><p>申请已送达。切换到管理员视角，处理这份申请。</p></div>
+     <div data-step="review" hidden><p>核对居住条件和养宠经验，再决定是否通过。</p></div>
+     <dl id="summary"><dt>申请人</dt><dd id="name"></dd><dt>居住条件</dt><dd id="home"></dd><dt>养宠经验</dt><dd id="experience"></dd></dl>
+     <div data-step="result" hidden>
+      <div id="task"><b>7 天回访</b><p>预计回访日期　<time id="due"></time></p><p>联系 <span id="contact-name"></span>，了解<span data-bind="pet"></span>最近的进食、睡眠和适应情况。</p></div>
+      <p id="declined">宠物已重新开放领养，本次没有生成回访任务。</p>
+     </div>
+     <div class="actions" data-step="apply"><button data-action="submit" class="cta">提交模拟申请 →</button><button data-action="back">重新选宠</button></div>
+     <div class="actions" data-step="pending" hidden><button data-action="review" class="cta">切换到管理员 →</button></div>
+     <div class="actions" data-step="review" hidden><button data-action="approve" class="cta">审核通过</button><button data-action="reject" class="secondary">驳回申请</button><button data-action="return">返回领养人</button></div>
+     <div class="actions" data-step="result" hidden><button data-action="reset" class="cta">再试一次 ↻</button><a href="/projects/pet-adoption/">查看项目详情</a></div>
+    </section>
+   </div>
+  </div>
+  <div class="spoken" role="status" aria-live="polite"></div>
+ </section>
+</Layout>
+<script>
+ import {pets,profiles,start,transition} from '../../../lib/adoption.mjs';
+ const root=document.querySelector<HTMLElement>('.demo')!;
+ const get=(id:string)=>document.getElementById(id)!;
+ const select=get('applicant') as HTMLSelectElement;
+ const panel=get('demo-panel');
+ const status=root.querySelector<HTMLElement>('.spoken')!;
+ let state=start();
+ function profile(){
+  const p=profiles[Number(select.value)];
+  get('name').textContent=p.name;
+  get('home').textContent=p.home;
+  get('experience').textContent=p.experience;
+ }
+ function filter(value:string){
+  root.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===value)));
+  root.querySelectorAll<HTMLButtonElement>('[data-species]').forEach(b=>b.hidden=value!=='全部'&&value!==b.dataset.species);
+ }
+ function paint(){
+  const {step,decision,visit}=state;
+  const num=step==='pick'?0:step==='apply'?1:step==='result'?3:2;
+  root.querySelectorAll('.steps li').forEach((li,i)=>{
+   if(i===num)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
+   li.classList.toggle('done',i<num);
+  });
+  root.querySelectorAll<HTMLElement>('[data-step]').forEach(el=>el.hidden=el.dataset.step!==step);
+  get('case').hidden=step==='pick';
+  if(step==='pick'){
+   select.selectedIndex=0;
+   filter('全部');
+   status.textContent='已回到选宠页面';
+  }else{
+   const p=pets[state.pet!];
+   const ok=decision==='approved';
+   const title=step==='apply'?'申请领养'+p.name:step==='pending'?'等待审核':step==='review'?'审核领养申请':ok?'审核通过，已安排回访':'申请已驳回';
+   get('phase').textContent=title;
+   status.textContent=title;
+   get('role').textContent=(step==='apply'||step==='pending')?'领养人 / 模拟资料':'管理员 / 模拟审核';
+   root.querySelectorAll('[data-bind=pet]').forEach(el=>el.textContent=p.name);
+   root.querySelector<HTMLElement>('.animal .photo')!.style.setProperty('--pos',((p.left+3)/(1380-272)*100)+'%');
+   get('info').textContent=[p.breed,p.sex,p.age,p.vaccine].join(' · ');
+   get('personality').textContent=p.text;
+   get('pet-state').textContent=ok?'已领养':step==='apply'||decision==='rejected'?'待领养':'审核中';
+   get('task').hidden=!ok;get('declined').hidden=ok;
+   get('summary').hidden=step==='result';
+   get('due').textContent=visit?new Date(visit).toLocaleDateString('zh-CN',{dateStyle:'long'}):'';
+   if(state.applicant!==null)select.value=String(state.applicant);
+   get('contact-name').textContent=profiles[Number(select.value)].name;
+   profile();
+  }
+  panel.focus({preventScroll:true});
+  if(root.getBoundingClientRect().top<-60)root.scrollIntoView({block:'start'});
+ }
+ select.addEventListener('change',profile);
+ root.addEventListener('click',(event)=>{
+  const button=(event.target as Element).closest('button');
+  if(!button)return;
+  if(button.dataset.filter){filter(button.dataset.filter);return}
+  const action=button.dataset.action;
+  const next=transition(state,action,Number(action==='submit'?select.value:button.dataset.index));
+  if(next!==state){state=next;paint()}
+ });
+</script>

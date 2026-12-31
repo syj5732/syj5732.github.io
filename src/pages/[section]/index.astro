@@ -1,0 +1,14 @@
+---
+import {catalog} from '../../lib/catalog';
+import Layout from '../../components/Layout.astro';
+import Work from '../../components/Work.astro';
+export async function getStaticPaths(){
+ const {groups}=await catalog();
+ return groups.map(group=>({params:{section:group.id},props:{group}}));
+}
+const {group}=Astro.props;
+---
+<Layout title={group.name}>
+ <header class="intro"><span class="eyebrow">{group.en}</span><h1>{group.name}</h1></header>
+ {group.entries.map(e=>group.id==='projects'? <Work entry={e}/>:<a class="entry" href={'/'+e.id+'/'}><div><h2>{e.data.title}</h2><p>{e.data.summary}</p></div><span>{e.data.date.toISOString().slice(0,10)} ↗</span></a>)}
+</Layout>

@@ -1,0 +1,10 @@
+node_modules/
+.astro/
+dist/
+.env*
+*.local
+.DS_Store
+.vscode/
+.idea/
+drafts/
+*.log
